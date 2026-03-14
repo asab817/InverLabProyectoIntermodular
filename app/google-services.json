@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "784220680774",
+    "project_id": "inverlab-2f96d",
+    "storage_bucket": "inverlab-2f96d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:784220680774:android:f4c7b5c638f65ddc1b9047",
+        "android_client_info": {
+          "package_name": "com.anouar.inverlab"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDj6iPKn5HtMCfGnqAUP28IMb_ky0KeeaY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
