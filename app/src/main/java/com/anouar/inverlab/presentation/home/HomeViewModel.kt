@@ -13,11 +13,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
+// DEFINICIÓN DE TUS CLASES DE UI (Las mismas de tu proyecto base)
 data class MovimientoUI(
     val id: Int,
     val titulo: String,
     val importe: Double,
-    val tipo: String,
+    val tipo: String, // "Ingreso" o "Gasto"
     val fecha: Long
 )
 
@@ -30,6 +31,7 @@ class HomeViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
+    // TUS VARIABLES REALES DEL PROYECTO
     private val _nombreUsuario = MutableStateFlow("Cargando...")
     val nombreUsuario: StateFlow<String> = _nombreUsuario
 
@@ -42,6 +44,7 @@ class HomeViewModel : ViewModel() {
     private val _gastosPorCategoria = MutableStateFlow(emptyList<GastoCategoria>())
     val gastosPorCategoria: StateFlow<List<GastoCategoria>> = _gastosPorCategoria
 
+    // TUS FUNCIONES REALES DEL PROYECTO
     fun cargarNombreUsuario(dao: UsuarioDao) {
         val user = auth.currentUser
         if (user != null) {
@@ -78,6 +81,7 @@ class HomeViewModel : ViewModel() {
                 gastos.forEach { lista.add(MovimientoUI(it.id_gasto, it.categoria, it.importe, "Gasto", it.fecha)) }
                 lista.sortByDescending { it.fecha }
 
+                // Agrupamos gastos reales de tu base de datos
                 val agrupados = gastos.groupBy { it.categoria }
                     .map { GastoCategoria(it.key, it.value.sumOf { g -> g.importe }.toFloat()) }
                     .sortedByDescending { it.total }
@@ -97,31 +101,28 @@ class HomeViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 if (movimiento.tipo == "Ingreso") {
-                    // Ingreso NO tiene el campo "tipo" en tu modelo
                     val ingreso = Ingreso(
                         id_ingreso = movimiento.id,
                         id_usuario = uid,
                         importe = movimiento.importe,
-                        categoria = movimiento.titulo,
+                        categoria = movimiento.titulo, // Usando 'titulo' como categoría
                         descripcion = "",
                         fecha = movimiento.fecha
                     )
                     dao.borrarIngreso(ingreso)
                 } else {
-                    // Gasto SÍ tiene el campo "tipo" en tu modelo
                     val gasto = Gasto(
                         id_gasto = movimiento.id,
                         id_usuario = uid,
                         importe = movimiento.importe,
-                        categoria = movimiento.titulo,
-                        tipo = "Fijo", // Se lo pasamos para que Kotlin esté contento
+                        categoria = movimiento.titulo, // Usando 'titulo' como categoría
+                        tipo = "Fijo",
                         descripcion = "",
                         fecha = movimiento.fecha
                     )
                     dao.borrarGasto(gasto)
                 }
             } catch (_: Exception) {
-                // Si hay error, lo ignoramos para no bloquear la app
             }
         }
     }

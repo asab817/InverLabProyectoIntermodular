@@ -12,7 +12,20 @@
           "package_name": "com.anouar.inverlab"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "784220680774-i5idaervijajfsa5e6oqf4etghb38api.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.anouar.inverlab",
+            "certificate_hash": "75aee70f3621645beb9b163233e45c20e4ca1454"
+          }
+        },
+        {
+          "client_id": "784220680774-g2nerupkd1h0ft3hlmq3npn3f6kubtnm.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDj6iPKn5HtMCfGnqAUP28IMb_ky0KeeaY"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "784220680774-g2nerupkd1h0ft3hlmq3npn3f6kubtnm.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }

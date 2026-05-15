@@ -3,6 +3,7 @@ package com.anouar.inverlab
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Search
@@ -16,6 +17,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.anouar.inverlab.presentation.asesor.AsesorScreen
+import com.anouar.inverlab.presentation.asesor.AsesorViewModel
 import com.anouar.inverlab.presentation.deudas.DeudasScreen
 import com.anouar.inverlab.presentation.deudas.DeudasViewModel
 import com.anouar.inverlab.presentation.home.HomeScreen
@@ -32,15 +35,15 @@ import com.anouar.inverlab.presentation.register.RegisterScreen
 import com.anouar.inverlab.presentation.register.RegisterViewModel
 import com.anouar.inverlab.presentation.simulador.SimuladorScreen
 import com.anouar.inverlab.presentation.simulador.SimuladorViewModel
-import com.anouar.inverlab.presentation.splash.SplashScreen // <-- IMPORTANTE: Añadida la importación del Splash
+import com.anouar.inverlab.presentation.splash.SplashScreen
 
-// Clase que define las pestañas del menú inferior
 sealed class BottomNavItem(val route: String, val title: String, val icon: ImageVector) {
     object Home : BottomNavItem("home", "Inicio", Icons.Default.Home)
     object Objetivos : BottomNavItem("objetivos", "Metas", Icons.Default.Star)
     object Deudas : BottomNavItem("deudas", "Deudas", Icons.Default.List)
-    object Simulador : BottomNavItem("simulador", "Herramientas", Icons.Default.Build)
+    object Simulador : BottomNavItem("simulador", "Simula", Icons.Default.Build)
     object Mercado : BottomNavItem("mercado", "Bolsa", Icons.Default.Search)
+    object Asesor : BottomNavItem("asesor", "IA", Icons.Default.Face)
 }
 
 @Composable
@@ -52,41 +55,36 @@ fun NavigationWrapper(
     objetivosViewModel: ObjetivosViewModel,
     deudasViewModel: DeudasViewModel,
     simuladorViewModel: SimuladorViewModel,
-    mercadoViewModel: MercadoViewModel
+    mercadoViewModel: MercadoViewModel,
+    asesorViewModel: AsesorViewModel
 ) {
     val navController = rememberNavController()
-
-    // Esto nos dice en qué pantalla estamos en cada momento
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    // Lista de las pantallas que deben mostrar el menú inferior
     val items = listOf(
         BottomNavItem.Home,
         BottomNavItem.Objetivos,
         BottomNavItem.Deudas,
         BottomNavItem.Simulador,
-        BottomNavItem.Mercado
+        BottomNavItem.Mercado,
+        BottomNavItem.Asesor
     )
     val showBottomBar = currentRoute in items.map { it.route }
 
     Scaffold(
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant
-                ) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
                     items.forEach { item ->
                         NavigationBarItem(
                             icon = { Icon(item.icon, contentDescription = item.title) },
-                            label = { Text(item.title) },
+                            label = { Text(item.title, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
                             selected = currentRoute == item.route,
+                            alwaysShowLabel = false,
                             onClick = {
                                 navController.navigate(item.route) {
-                                    // Evitamos que se apilen las pantallas si el usuario hace muchos clics
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
@@ -97,23 +95,12 @@ fun NavigationWrapper(
             }
         }
     ) { innerPadding ->
-
-        // AHORA EL START DESTINATION ES EL SPLASH
         NavHost(navController = navController, startDestination = "splash", modifier = Modifier.padding(innerPadding)) {
 
-            // 1. PANTALLA DE CARGA INICIAL
             composable("splash") {
                 SplashScreen(
-                    onNavigateToHome = {
-                        navController.navigate("home") {
-                            popUpTo("splash") { inclusive = true }
-                        }
-                    },
-                    onNavigateToLogin = {
-                        navController.navigate("login") {
-                            popUpTo("splash") { inclusive = true }
-                        }
-                    }
+                    onNavigateToHome = { navController.navigate("home") { popUpTo("splash") { inclusive = true } } },
+                    onNavigateToLogin = { navController.navigate("login") { popUpTo("splash") { inclusive = true } } }
                 )
             }
 
@@ -141,9 +128,13 @@ fun NavigationWrapper(
             }
 
             composable("add_movimiento") {
-                AddMovimientoScreen(viewModel = addMovimientoViewModel, onNavigateBack = { navController.popBackStack() })
+                AddMovimientoScreen(
+                    viewModel = addMovimientoViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
 
+            // AÑADIDOS LOS PARAMETROS QUE FALTABAN PARA QUE COMPILE:
             composable("objetivos") {
                 ObjetivosScreen(viewModel = objetivosViewModel, onNavigateBack = { navController.popBackStack() })
             }
@@ -157,7 +148,15 @@ fun NavigationWrapper(
             }
 
             composable("mercado") {
-                MercadoScreen(viewModel = mercadoViewModel, onNavigateBack = { navController.popBackStack() })
+                // ¡Sin el onNavigateBack!
+                MercadoScreen(viewModel = mercadoViewModel)
+            }
+
+            composable("asesor") {
+                AsesorScreen(
+                    asesorViewModel = asesorViewModel,
+                    homeViewModel = homeViewModel
+                )
             }
         }
     }

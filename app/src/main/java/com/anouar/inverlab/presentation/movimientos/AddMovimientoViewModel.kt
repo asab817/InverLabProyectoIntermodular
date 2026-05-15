@@ -31,9 +31,9 @@ class AddMovimientoViewModel : ViewModel() {
 
         viewModelScope.launch {
             if (tipo == "Ingreso") {
-                dao.insertarIngreso(Ingreso(id_usuario = uid, importe = importe, categoria = categoria, descripcion = descripcion))
+                dao.insertarIngreso(Ingreso(id_usuario = uid, importe = importe, categoria = categoria, descripcion = descripcion, fecha = System.currentTimeMillis()))
             } else {
-                dao.insertarGasto(Gasto(id_usuario = uid, importe = importe, categoria = categoria, tipo = "Variable", descripcion = descripcion))
+                dao.insertarGasto(Gasto(id_usuario = uid, importe = importe, categoria = categoria, tipo = "Variable", descripcion = descripcion, fecha = System.currentTimeMillis()))
             }
             _guardadoExitoso.value = true
         }

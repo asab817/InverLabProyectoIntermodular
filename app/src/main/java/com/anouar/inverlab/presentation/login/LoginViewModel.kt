@@ -2,62 +2,47 @@ package com.anouar.inverlab.presentation.login
 
 import androidx.lifecycle.ViewModel
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-// Definimos los posibles estados de nuestra pantalla
-sealed class LoginState {
-    object Idle : LoginState()
-    object Loading : LoginState()
-    object Success : LoginState()
-    data class Error(val message: String) : LoginState()
-}
-
 class LoginViewModel : ViewModel() {
 
-    // Instancia de Firebase Auth
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
+    private val auth = FirebaseAuth.getInstance()
 
-    // Estado observable para que Compose reaccione a los cambios
-    private val _loginState = MutableStateFlow<LoginState>(LoginState.Idle)
-    val loginState: StateFlow<LoginState> = _loginState
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading
 
-    // Función para iniciar sesión
-    fun login(email: String, contrasena: String) {
-        if (email.isBlank() || contrasena.isBlank()) {
-            _loginState.value = LoginState.Error("Por favor, rellena todos los campos.")
-            return
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error
+
+    private val _isLoginSuccess = MutableStateFlow(false)
+    val isLoginSuccess: StateFlow<Boolean> = _isLoginSuccess
+
+    fun iniciarSesion(email: String, contrasena: String) {
+        _isLoading.value = true
+        _error.value = null
+        auth.signInWithEmailAndPassword(email, contrasena).addOnCompleteListener { task ->
+            if (task.isSuccessful) { _isLoginSuccess.value = true }
+            else { _error.value = "Correo o contraseña incorrectos" }
+            _isLoading.value = false
         }
-
-        _loginState.value = LoginState.Loading
-
-        auth.signInWithEmailAndPassword(email, contrasena)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    _loginState.value = LoginState.Success
-                } else {
-                    _loginState.value = LoginState.Error(task.exception?.message ?: "Error al iniciar sesión")
-                }
-            }
     }
 
-    // Función para registrar un usuario nuevo
-    fun register(email: String, contrasena: String) {
-        if (email.isBlank() || contrasena.isBlank()) {
-            _loginState.value = LoginState.Error("Por favor, rellena todos los campos.")
-            return
+    fun loginConGoogle(idToken: String) {
+        _isLoading.value = true
+        _error.value = null
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        auth.signInWithCredential(credential).addOnCompleteListener { task ->
+            if (task.isSuccessful) { _isLoginSuccess.value = true }
+            else { _error.value = task.exception?.message ?: "Error de Firebase con Google" }
+            _isLoading.value = false
         }
+    }
 
-        _loginState.value = LoginState.Loading
-
-        auth.createUserWithEmailAndPassword(email, contrasena)
-            .addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    _loginState.value = LoginState.Success
-                    // Nota: Más adelante, aquí guardaremos el usuario en nuestra base de datos Room local
-                } else {
-                    _loginState.value = LoginState.Error(task.exception?.message ?: "Error al registrar usuario")
-                }
-            }
+    // NUEVA FUNCIÓN: Para que la pantalla nos chive por qué falla Google
+    fun mostrarErrorPersonalizado(mensaje: String) {
+        _error.value = mensaje
+        _isLoading.value = false
     }
 }
