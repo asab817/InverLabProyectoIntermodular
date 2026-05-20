@@ -3,21 +3,21 @@ package com.anouar.inverlab.presentation.asesor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anouar.inverlab.presentation.home.HomeViewModel
+import java.util.Locale // <-- AQUÍ ESTÁ LA LÍNEA QUE FALTABA
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -25,57 +25,130 @@ fun AsesorScreen(
     asesorViewModel: AsesorViewModel,
     homeViewModel: HomeViewModel
 ) {
-    var textoInput by remember { mutableStateOf("") }
-    val respuestaIA by asesorViewModel.respuesta.collectAsState()
+    val respuesta by asesorViewModel.respuesta.collectAsState()
     val isLoading by asesorViewModel.isLoading.collectAsState()
-    val saldoActual by homeViewModel.saldoTotal.collectAsState()
+    val saldoTotal by homeViewModel.saldoTotal.collectAsState()
 
-    Column(
-        modifier = Modifier.fillMaxSize().background(Color(0xFFF9F9FF)).padding(16.dp),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text("Asesor Inteligente", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2D2D3A), modifier = Modifier.padding(bottom = 16.dp, top = 16.dp))
+    var pregunta by remember { mutableStateOf("") }
+    val scrollState = rememberScrollState()
 
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            // Burbuja de bienvenida
-            Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFE8E0FF)), shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)) {
-                Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
-                    Icon(Icons.Default.Star, contentDescription = "IA", tint = Color(0xFF5E35B1))
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text("¡Hola! Soy la Inteligencia Artificial de InverLab. Veo que tienes un saldo de €$saldoActual. ¿En qué te puedo asesorar hoy?", color = Color(0xFF311B5E))
-                }
-            }
-
-            if (isLoading) {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally).padding(16.dp), color = Color(0xFF5E35B1))
-            } else if (respuestaIA != null) {
-                // Burbuja de respuesta
-                Card(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(2.dp), shape = RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)) {
-                    Text(text = respuestaIA!!, modifier = Modifier.padding(16.dp), color = Color(0xFF2D2D3A), lineHeight = 22.sp)
-                }
-            }
-        }
-
-        // Barra inferior
-        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = textoInput, onValueChange = { textoInput = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Ej: ¿Debería invertir en bolsa?") },
-                shape = RoundedCornerShape(24.dp),
-                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Color(0xFF5E35B1), unfocusedBorderColor = Color.LightGray, focusedContainerColor = Color.White, unfocusedContainerColor = Color.White)
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background, // Fondo adaptativo nativo
+        topBar = {
+            TopAppBar(
+                title = { Text("Asesor Financiero IA", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    titleContentColor = MaterialTheme.colorScheme.primary
+                )
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = {
-                    if (textoInput.isNotBlank()) {
-                        asesorViewModel.enviarPregunta(textoInput, saldoActual)
-                        textoInput = ""
-                    }
-                },
-                modifier = Modifier.size(50.dp).clip(RoundedCornerShape(25.dp)).background(Color(0xFF5E35B1))
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp)
+        ) {
+            // Tarjeta de contexto que cambia según el tema
+            Card(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
             ) {
-                Icon(Icons.Default.Send, contentDescription = "Enviar", tint = Color.White)
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Contexto Financiero Activo",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Saldo disponible para análisis: €${String.format(Locale.getDefault(), "%.2f", saldoTotal)}",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            // Contenedor del chat adaptativo
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(24.dp))
+                    .padding(20.dp)
+            ) {
+                if (isLoading) {
+                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = MaterialTheme.colorScheme.primary)
+                } else if (respuesta != null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(scrollState)
+                    ) {
+                        Text(
+                            text = "Recomendación de InverLab IA:",
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontSize = 15.sp
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = respuesta ?: "",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontSize = 15.sp,
+                            lineHeight = 22.sp
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "Pregúntame lo que quieras sobre inversión, cómo optimizar tus deudas o estrategias de ahorro personal.",
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                        modifier = Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
+                        fontSize = 15.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Campo de entrada de texto
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = pregunta,
+                    onValueChange = { pregunta = it },
+                    placeholder = { Text("Escribe tu consulta aquí...") },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface
+                    )
+                )
+
+                FloatingActionButton(
+                    onClick = {
+                        if (pregunta.isNotBlank()) {
+                            asesorViewModel.enviarPregunta(pregunta, saldoTotal)
+                            pregunta = ""
+                        }
+                    },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = Color.White,
+                    shape = CircleShape
+                ) {
+                    Icon(Icons.Default.Send, contentDescription = "Enviar")
+                }
             }
         }
     }

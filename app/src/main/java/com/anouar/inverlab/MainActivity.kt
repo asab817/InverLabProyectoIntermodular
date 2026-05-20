@@ -1,10 +1,11 @@
 package com.anouar.inverlab
 
 import android.os.Bundle
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.fragment.app.FragmentActivity
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.anouar.inverlab.presentation.asesor.AsesorViewModel // <-- IMPORTACIÓN DE LA IA
+import androidx.activity.viewModels
+import androidx.compose.runtime.*
+import com.anouar.inverlab.presentation.asesor.AsesorViewModel
 import com.anouar.inverlab.presentation.deudas.DeudasViewModel
 import com.anouar.inverlab.presentation.home.HomeViewModel
 import com.anouar.inverlab.presentation.login.LoginViewModel
@@ -13,36 +14,41 @@ import com.anouar.inverlab.presentation.movimientos.AddMovimientoViewModel
 import com.anouar.inverlab.presentation.objetivos.ObjetivosViewModel
 import com.anouar.inverlab.presentation.register.RegisterViewModel
 import com.anouar.inverlab.presentation.simulador.SimuladorViewModel
+import com.anouar.inverlab.ui.theme.InverLabTheme
 
-class MainActivity : FragmentActivity() {
+class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        val loginViewModel by viewModels<LoginViewModel>()
+        val registerViewModel by viewModels<RegisterViewModel>()
+        val homeViewModel by viewModels<HomeViewModel>()
+        val addMovimientoViewModel by viewModels<AddMovimientoViewModel>()
+        val objetivosViewModel by viewModels<ObjetivosViewModel>()
+        val deudasViewModel by viewModels<DeudasViewModel>()
+        val simuladorViewModel by viewModels<SimuladorViewModel>()
+        val mercadoViewModel by viewModels<MercadoViewModel>()
+        val asesorViewModel by viewModels<AsesorViewModel>()
+
         setContent {
-            // Inicializamos todos los ViewModels de la app
-            val loginViewModel: LoginViewModel = viewModel()
-            val registerViewModel: RegisterViewModel = viewModel()
-            val homeViewModel: HomeViewModel = viewModel()
-            val addMovimientoViewModel: AddMovimientoViewModel = viewModel()
-            val objetivosViewModel: ObjetivosViewModel = viewModel()
-            val deudasViewModel: DeudasViewModel = viewModel()
-            val simuladorViewModel: SimuladorViewModel = viewModel()
-            val mercadoViewModel: MercadoViewModel = viewModel()
+            // ESTADO GLOBAL DEL MODO OSCURO
+            var isDarkMode by remember { mutableStateOf(false) }
 
-            // NUEVO: Inicializamos el ViewModel de la IA
-            val asesorViewModel: AsesorViewModel = viewModel()
-
-            // Lanzamos el enrutador principal pasándole los ViewModels
-            NavigationWrapper(
-                loginViewModel = loginViewModel,
-                registerViewModel = registerViewModel,
-                homeViewModel = homeViewModel,
-                addMovimientoViewModel = addMovimientoViewModel,
-                objetivosViewModel = objetivosViewModel,
-                deudasViewModel = deudasViewModel,
-                simuladorViewModel = simuladorViewModel,
-                mercadoViewModel = mercadoViewModel,
-                asesorViewModel = asesorViewModel // NUEVO: Se lo pasamos al enrutador
-            )
+            InverLabTheme(darkTheme = isDarkMode) {
+                NavigationWrapper(
+                    loginViewModel = loginViewModel,
+                    registerViewModel = registerViewModel,
+                    homeViewModel = homeViewModel,
+                    addMovimientoViewModel = addMovimientoViewModel,
+                    objetivosViewModel = objetivosViewModel,
+                    deudasViewModel = deudasViewModel,
+                    simuladorViewModel = simuladorViewModel,
+                    mercadoViewModel = mercadoViewModel,
+                    asesorViewModel = asesorViewModel,
+                    isDarkMode = isDarkMode, // Pasamos el estado
+                    onToggleDarkMode = { isDarkMode = it } // Función para cambiarlo
+                )
+            }
         }
     }
 }

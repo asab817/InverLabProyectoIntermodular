@@ -1,8 +1,11 @@
 package com.anouar.inverlab.presentation.home
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,10 +15,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,9 +37,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// COLORES PREMIUM
-val BgColor = Color(0xFFF0F2F5)
-val InverLabBlue = Color(0xFF0B214D)
+// Gradientes estéticos que se mantienen Premium en ambos temas
 val CardGradientStart = Color(0xFF143B7A)
 val CardGradientEnd = Color(0xFF2665C4)
 val GoldGradientStart = Color(0xFFE5C058)
@@ -66,8 +65,7 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = BgColor,
-        // ELIMINADA LA BOTTOM BAR FALSA
+        containerColor = MaterialTheme.colorScheme.background, // ¡Fondo dinámico adaptado al modo oscuro!
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { onNavigateToAdd() },
@@ -88,36 +86,38 @@ fun HomeScreen(
         ) {
             item {
                 Spacer(modifier = Modifier.height(24.dp))
+
+                // CABECERA LIMPIA (SIN ICONO DE NOTIFICACIONES)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.Start,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("InverLab", color = InverLabBlue, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                    // Dejo solo la campanita, "Cerrar sesión" lo moveremos a Ajustes luego
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Default.Notifications, contentDescription = "Notificaciones", tint = InverLabBlue)
-                    }
+                    Text(
+                        text = "InverLab",
+                        color = MaterialTheme.colorScheme.primary,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold
+                    )
                 }
 
                 Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp)) {
-                    Text(text = "Hola, $nombreUsuario", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                    Text(text = "Tus Finanzas bajo control.", fontSize = 14.sp, color = Color.DarkGray)
+                    Text(text = "Hola, $nombreUsuario", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                    Text(text = "Tus Finanzas bajo control.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
                 }
 
                 TarjetaCreditoPremium(saldo = saldoTotal)
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
-            // GRÁFICO REAL: INGRESOS VS GASTOS
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(24.dp)),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface) // ¡AQUÍ ESTÁ EL ARREGLO PARA LA TARJETA DEL GRÁFICO!
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
-                        Text("Balance (Ingresos vs Gastos)", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                        Text("Balance (Ingresos vs Gastos)", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(modifier = Modifier.height(16.dp))
                         GraficoBalancePremium(movimientos = ultimosMovimientos)
                     }
@@ -126,51 +126,55 @@ fun HomeScreen(
             }
 
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(24.dp)),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White)
-                ) {
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text("Últimos Movimientos", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black)
-                        Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Últimos Movimientos",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
 
-                        if (ultimosMovimientos.isEmpty()) {
-                            Text("No hay movimientos.", color = Color.Gray, modifier = Modifier.padding(vertical = 16.dp))
-                        } else {
-                            ultimosMovimientos.take(10).forEachIndexed { index, mov ->
-                                // TRUCO PARA QUE NO SE QUEDE PILLADO EL SWIPE
-                                var isDismissed by remember(mov.id) { mutableStateOf(false) }
+            if (ultimosMovimientos.isEmpty()) {
+                item {
+                    Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
+                        Text("No hay movimientos.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
+                    }
+                }
+            } else {
+                items(ultimosMovimientos, key = { it.id.toString() + it.tipo }) { mov ->
+                    var isVisible by remember { mutableStateOf(true) }
 
-                                val dismissState = rememberSwipeToDismissBoxState(
-                                    confirmValueChange = { dismissValue ->
-                                        if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
-                                            isDismissed = true // Lo ocultamos al instante
-                                            viewModel.borrarMovimiento(movimientoDao, mov) // Lo borramos en base de datos
-                                            true
-                                        } else false
-                                    }
-                                )
-
-                                if (!isDismissed) {
-                                    SwipeToDismissBox(
-                                        state = dismissState,
-                                        enableDismissFromStartToEnd = false,
-                                        backgroundContent = {
-                                            val color = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) Color(0xFFE53935) else Color.Transparent
-                                            Box(
-                                                modifier = Modifier.fillMaxSize().padding(vertical = 8.dp).clip(RoundedCornerShape(12.dp)).background(color).padding(end = 16.dp),
-                                                contentAlignment = Alignment.CenterEnd
-                                            ) { Icon(Icons.Default.Delete, "Borrar", tint = Color.White) }
-                                        },
-                                        content = { MovimientoItemPremium(movimiento = mov) }
-                                    )
-                                    if (index < ultimosMovimientos.take(10).size - 1) {
-                                        HorizontalDivider(color = Color(0xFFF0F0F0), thickness = 1.dp, modifier = Modifier.padding(vertical = 4.dp))
-                                    }
-                                }
+                    AnimatedVisibility(
+                        visible = isVisible,
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            confirmValueChange = { dismissValue ->
+                                if (dismissValue == SwipeToDismissBoxValue.EndToStart) {
+                                    isVisible = false
+                                    viewModel.borrarMovimiento(movimientoDao, mov)
+                                    true
+                                } else false
                             }
-                        }
+                        )
+
+                        SwipeToDismissBox(
+                            state = dismissState,
+                            enableDismissFromStartToEnd = false,
+                            backgroundContent = {
+                                // FONDO DE BORRADO LIMPIO (SIN ICONO DE BASURA)
+                                val color = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) Color(0xFFE53935) else Color.Transparent
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(vertical = 8.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(color)
+                                )
+                            },
+                            content = { MovimientoItemPremium(movimiento = mov) }
+                        )
                     }
                 }
             }
@@ -178,6 +182,8 @@ fun HomeScreen(
         }
     }
 }
+
+// --- COMPONENTES AUXILIARES ---
 
 @Composable
 fun TarjetaCreditoPremium(saldo: Double) {
@@ -191,9 +197,7 @@ fun TarjetaCreditoPremium(saldo: Double) {
         Box(modifier = Modifier.fillMaxSize().background(degradado).padding(24.dp)) {
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
                 Text(text = "Balance total", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
-
                 Text(text = "€ ${String.format(Locale.getDefault(), "%,.2f", saldoAnimado)}", color = Color.White, fontSize = 42.sp, fontWeight = FontWeight.Bold)
-
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                     Column { Text(text = "**** 4092", color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp) }
                     Column {
@@ -220,53 +224,42 @@ fun GraficoBalancePremium(movimientos: List<MovimientoUI>) {
 
     var iniciarAnimacion by remember { mutableStateOf(false) }
     val progresoAnimacion by animateFloatAsState(targetValue = if (iniciarAnimacion) 1f else 0f, animationSpec = tween(1500, easing = FastOutSlowInEasing), label = "AnimGraf")
-    LaunchedEffect(movimientos) { iniciarAnimacion = true } // Se reinicia si cambian los datos
+    LaunchedEffect(movimientos) { iniciarAnimacion = true }
 
     val colorIngreso = Color(0xFF4CAF50)
     val colorGasto = Color(0xFFE53935)
 
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceAround) {
-        // GRAFICO DONUT
         Box(modifier = Modifier.size(130.dp), contentAlignment = Alignment.Center) {
             if (totalOperaciones == 0f) {
-                // Si no hay nada, círculo gris
                 Canvas(modifier = Modifier.size(130.dp)) {
                     drawArc(color = Color.LightGray, startAngle = 0f, sweepAngle = 360f, useCenter = false, style = Stroke(width = 35f, cap = StrokeCap.Butt))
                 }
-                Text("0%", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Gray)
+                Text("0%", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
             } else {
                 Canvas(modifier = Modifier.size(130.dp)) {
                     var anguloInicio = -90f
-
-                    // Dibujar Ingresos
                     val sweepIngresos = (totalIngresos / totalOperaciones) * 360f * progresoAnimacion
                     drawArc(color = colorIngreso, startAngle = anguloInicio, sweepAngle = sweepIngresos, useCenter = false, style = Stroke(width = 35f, cap = StrokeCap.Butt))
                     anguloInicio += sweepIngresos
-
-                    // Dibujar Gastos
                     val sweepGastos = (totalGastos / totalOperaciones) * 360f * progresoAnimacion
                     drawArc(color = colorGasto, startAngle = anguloInicio, sweepAngle = sweepGastos, useCenter = false, style = Stroke(width = 35f, cap = StrokeCap.Butt))
                 }
-                Text("100%", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text("100%", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
         }
-
-        // LEYENDA A LA DERECHA
         Column(modifier = Modifier.padding(start = 16.dp)) {
             val porcIngreso = if (totalOperaciones > 0) (totalIngresos / totalOperaciones * 100).toInt() else 0
             val porcGasto = if (totalOperaciones > 0) (totalGastos / totalOperaciones * 100).toInt() else 0
-
-            // Leyenda Ingresos
             Row(modifier = Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(colorIngreso))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Ingresos ($porcIngreso%)\n€${String.format(Locale.getDefault(), "%.2f", totalIngresos)}", fontSize = 13.sp, color = Color.DarkGray, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Ingresos ($porcIngreso%)\n€${String.format(Locale.getDefault(), "%.2f", totalIngresos)}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
             }
-            // Leyenda Gastos
             Row(modifier = Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(modifier = Modifier.size(12.dp).clip(CircleShape).background(colorGasto))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Gastos ($porcGasto%)\n€${String.format(Locale.getDefault(), "%.2f", totalGastos)}", fontSize = 13.sp, color = Color.DarkGray, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Gastos ($porcGasto%)\n€${String.format(Locale.getDefault(), "%.2f", totalGastos)}", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -276,11 +269,11 @@ fun GraficoBalancePremium(movimientos: List<MovimientoUI>) {
 fun MovimientoItemPremium(movimiento: MovimientoUI) {
     val esIngreso = movimiento.tipo == "Ingreso"
     val colorIcono = if (esIngreso) Color(0xFF4CAF50) else Color(0xFFE53935)
-    val colorBgIcono = if (esIngreso) Color(0xFFE8F5E9) else Color(0xFFFFEBEE)
+    val colorBgIcono = if (esIngreso) Color(0xFF4CAF50).copy(alpha = 0.15f) else Color(0xFFE53935).copy(alpha = 0.15f)
     val signo = if (esIngreso) "+" else "-"
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).background(Color.White),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Color.Transparent),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -295,9 +288,9 @@ fun MovimientoItemPremium(movimiento: MovimientoUI) {
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column {
-                Text(text = movimiento.titulo, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                Text(text = movimiento.titulo, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 val formatoFecha = SimpleDateFormat("dd MMM", Locale.getDefault())
-                Text(text = formatoFecha.format(Date(movimiento.fecha)), fontSize = 12.sp, color = Color.Gray)
+                Text(text = formatoFecha.format(Date(movimiento.fecha)), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
             }
         }
         Text(

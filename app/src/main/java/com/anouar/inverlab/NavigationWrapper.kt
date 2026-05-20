@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
@@ -17,10 +18,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+
 import com.anouar.inverlab.presentation.asesor.AsesorScreen
 import com.anouar.inverlab.presentation.asesor.AsesorViewModel
-import com.anouar.inverlab.presentation.deudas.DeudasScreen
-import com.anouar.inverlab.presentation.deudas.DeudasViewModel
 import com.anouar.inverlab.presentation.home.HomeScreen
 import com.anouar.inverlab.presentation.home.HomeViewModel
 import com.anouar.inverlab.presentation.login.LoginScreen
@@ -29,21 +29,23 @@ import com.anouar.inverlab.presentation.mercado.MercadoScreen
 import com.anouar.inverlab.presentation.mercado.MercadoViewModel
 import com.anouar.inverlab.presentation.movimientos.AddMovimientoScreen
 import com.anouar.inverlab.presentation.movimientos.AddMovimientoViewModel
-import com.anouar.inverlab.presentation.objetivos.ObjetivosScreen
-import com.anouar.inverlab.presentation.objetivos.ObjetivosViewModel
 import com.anouar.inverlab.presentation.register.RegisterScreen
 import com.anouar.inverlab.presentation.register.RegisterViewModel
 import com.anouar.inverlab.presentation.simulador.SimuladorScreen
 import com.anouar.inverlab.presentation.simulador.SimuladorViewModel
 import com.anouar.inverlab.presentation.splash.SplashScreen
+import com.anouar.inverlab.presentation.plan.PlanFinancieroScreen
+import com.anouar.inverlab.presentation.ajustes.AjustesScreen
+import com.anouar.inverlab.presentation.deudas.DeudasViewModel
+import com.anouar.inverlab.presentation.objetivos.ObjetivosViewModel
 
 sealed class BottomNavItem(val route: String, val title: String, val icon: ImageVector) {
     object Home : BottomNavItem("home", "Inicio", Icons.Default.Home)
-    object Objetivos : BottomNavItem("objetivos", "Metas", Icons.Default.Star)
-    object Deudas : BottomNavItem("deudas", "Deudas", Icons.Default.List)
+    object Plan : BottomNavItem("plan", "Plan", Icons.Default.Star)
     object Simulador : BottomNavItem("simulador", "Simula", Icons.Default.Build)
     object Mercado : BottomNavItem("mercado", "Bolsa", Icons.Default.Search)
     object Asesor : BottomNavItem("asesor", "IA", Icons.Default.Face)
+    object Ajustes : BottomNavItem("ajustes", "Ajustes", Icons.Default.Person)
 }
 
 @Composable
@@ -56,7 +58,9 @@ fun NavigationWrapper(
     deudasViewModel: DeudasViewModel,
     simuladorViewModel: SimuladorViewModel,
     mercadoViewModel: MercadoViewModel,
-    asesorViewModel: AsesorViewModel
+    asesorViewModel: AsesorViewModel,
+    isDarkMode: Boolean, // ¡AQUÍ ESTÁ EL PARÁMETRO QUE FALTABA!
+    onToggleDarkMode: (Boolean) -> Unit // ¡Y AQUÍ EL OTRO!
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -64,11 +68,11 @@ fun NavigationWrapper(
 
     val items = listOf(
         BottomNavItem.Home,
-        BottomNavItem.Objetivos,
-        BottomNavItem.Deudas,
+        BottomNavItem.Plan,
         BottomNavItem.Simulador,
         BottomNavItem.Mercado,
-        BottomNavItem.Asesor
+        BottomNavItem.Asesor,
+        BottomNavItem.Ajustes
     )
     val showBottomBar = currentRoute in items.map { it.route }
 
@@ -134,13 +138,22 @@ fun NavigationWrapper(
                 )
             }
 
-            // AÑADIDOS LOS PARAMETROS QUE FALTABAN PARA QUE COMPILE:
-            composable("objetivos") {
-                ObjetivosScreen(viewModel = objetivosViewModel, onNavigateBack = { navController.popBackStack() })
+            composable("plan") {
+                PlanFinancieroScreen(
+                    objetivosViewModel = objetivosViewModel,
+                    deudasViewModel = deudasViewModel
+                )
             }
 
-            composable("deudas") {
-                DeudasScreen(viewModel = deudasViewModel, onNavigateBack = { navController.popBackStack() })
+            composable("ajustes") {
+                AjustesScreen(
+                    viewModel = homeViewModel,
+                    isDarkMode = isDarkMode, // Le pasamos el estado a la pantalla
+                    onToggleDarkMode = onToggleDarkMode, // Le pasamos la función para cambiarlo
+                    onSignOut = {
+                        navController.navigate("login") { popUpTo(0) }
+                    }
+                )
             }
 
             composable("simulador") {
@@ -148,7 +161,6 @@ fun NavigationWrapper(
             }
 
             composable("mercado") {
-                // ¡Sin el onNavigateBack!
                 MercadoScreen(viewModel = mercadoViewModel)
             }
 

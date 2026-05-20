@@ -13,33 +13,24 @@ class DeudasViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
-    // Lista de deudas para mostrar en pantalla
     private val _deudas = MutableStateFlow<List<Deuda>>(emptyList())
     val deudas: StateFlow<List<Deuda>> = _deudas
 
     fun cargarDeudas(dao: DeudaDao) {
+        // Sacamos el ID del usuario logueado en Firebase
         val uid = auth.currentUser?.uid ?: return
+
         viewModelScope.launch {
+            // Llamamos a tu función real del DAO y le pasamos el uid
             dao.obtenerDeudasUsuario(uid).collect { lista ->
                 _deudas.value = lista
             }
         }
     }
 
-    fun guardarDeuda(dao: DeudaDao, nombre: String, cantidadTotalStr: String) {
-        val uid = auth.currentUser?.uid ?: return
-        val cantidadTotal = cantidadTotalStr.toDoubleOrNull() ?: 0.0
-
-        if (nombre.isBlank() || cantidadTotal <= 0.0) return
-
+    fun insertarDeuda(dao: DeudaDao, deuda: Deuda) {
         viewModelScope.launch {
-            val nuevaDeuda = Deuda(
-                id_usuario = uid,
-                nombre = nombre,
-                cantidad_total = cantidadTotal,
-                cantidad_pagada = 0.0 // Al registrarla, aún no hemos pagado nada
-            )
-            dao.insertarDeuda(nuevaDeuda)
+            dao.insertarDeuda(deuda)
         }
     }
 }
