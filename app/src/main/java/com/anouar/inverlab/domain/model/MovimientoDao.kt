@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.anouar.inverlab.domain.model.Gasto
 import com.anouar.inverlab.domain.model.Ingreso
 import kotlinx.coroutines.flow.Flow
@@ -23,10 +24,17 @@ interface MovimientoDao {
     @Query("SELECT * FROM gastos WHERE id_usuario = :idUsuario ORDER BY fecha DESC")
     fun obtenerGastosUsuario(idUsuario: String): Flow<List<Gasto>>
 
-    // NUEVO: Funciones para borrar
+    // Funciones para borrar
     @Delete
     suspend fun borrarIngreso(ingreso: Ingreso)
 
     @Delete
     suspend fun borrarGasto(gasto: Gasto)
+
+    // NUEVO: Funciones para actualizar (Editar)
+    @Update
+    suspend fun actualizarIngreso(ingreso: Ingreso)
+
+    @Update
+    suspend fun actualizarGasto(gasto: Gasto)
 }

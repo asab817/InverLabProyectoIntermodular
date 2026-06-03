@@ -4,52 +4,50 @@ import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
+// NUEVO: Clase de datos para el desglose exacto
+data class PuntoProyeccion(
+    val anio: Int,
+    val totalAportado: Float, // Dinero que salió de tu bolsillo
+    val capitalTotal: Float   // Dinero aportado + Intereses generados
+)
+
 class SimuladorViewModel : ViewModel() {
+    private val _capitalInicial = MutableStateFlow(1000f)
+    val capitalInicial: StateFlow<Float> = _capitalInicial
 
-    // Variables para mostrar el resultado en la pantalla
-    private val _capitalFinal = MutableStateFlow(0.0)
-    val capitalFinal: StateFlow<Double> = _capitalFinal
+    private val _aportacionMensual = MutableStateFlow(150f)
+    val aportacionMensual: StateFlow<Float> = _aportacionMensual
 
-    private val _totalInvertido = MutableStateFlow(0.0)
-    val totalInvertido: StateFlow<Double> = _totalInvertido
+    private val _anios = MutableStateFlow(10f)
+    val anios: StateFlow<Float> = _anios
 
-    private val _beneficio = MutableStateFlow(0.0)
-    val beneficio: StateFlow<Double> = _beneficio
+    private val _rentabilidad = MutableStateFlow(8f)
+    val rentabilidad: StateFlow<Float> = _rentabilidad
 
-    fun calcularInteresCompuesto(
-        capitalInicialStr: String,
-        aportacionMensualStr: String,
-        tasaInteresAnualStr: String,
-        aniosStr: String
-    ) {
-        val capitalInicial = capitalInicialStr.toDoubleOrNull() ?: 0.0
-        val aportacionMensual = aportacionMensualStr.toDoubleOrNull() ?: 0.0
-        val tasaInteresAnual = tasaInteresAnualStr.toDoubleOrNull() ?: 0.0
-        val anios = aniosStr.toIntOrNull() ?: 0
+    fun actualizarCapital(valor: Float) { _capitalInicial.value = valor }
+    fun actualizarAportacion(valor: Float) { _aportacionMensual.value = valor }
+    fun actualizarAnios(valor: Float) { _anios.value = valor }
+    fun actualizarRentabilidad(valor: Float) { _rentabilidad.value = valor }
 
-        if (anios <= 0) return
+    fun calcularProyeccionDetallada(): List<PuntoProyeccion> {
+        val puntos = mutableListOf<PuntoProyeccion>()
+        var capitalAcumulado = _capitalInicial.value
+        var totalAportado = _capitalInicial.value
+        val tasaMensual = (_rentabilidad.value / 100) / 12
+        val mesesTotal = (_anios.value * 12).toInt()
 
-        val mesesTotal = anios * 12
-        val interesMensual = (tasaInteresAnual / 100) / 12
+        puntos.add(PuntoProyeccion(0, totalAportado, capitalAcumulado))
 
-        var saldo = capitalInicial
-        var invertidoRoto = capitalInicial
-
-        // Bucle mes a mes para el interés compuesto
         for (i in 1..mesesTotal) {
-            saldo += aportacionMensual
-            invertidoRoto += aportacionMensual
-            saldo += saldo * interesMensual
+            capitalAcumulado += _aportacionMensual.value
+            capitalAcumulado *= (1 + tasaMensual)
+            totalAportado += _aportacionMensual.value
+
+            // Guardamos el punto exacto cada vez que pasa un año (12 meses)
+            if (i % 12 == 0) {
+                puntos.add(PuntoProyeccion(i / 12, totalAportado, capitalAcumulado))
+            }
         }
-
-        _capitalFinal.value = saldo
-        _totalInvertido.value = invertidoRoto
-        _beneficio.value = saldo - invertidoRoto
-    }
-
-    fun resetSimulador() {
-        _capitalFinal.value = 0.0
-        _totalInvertido.value = 0.0
-        _beneficio.value = 0.0
+        return puntos
     }
 }

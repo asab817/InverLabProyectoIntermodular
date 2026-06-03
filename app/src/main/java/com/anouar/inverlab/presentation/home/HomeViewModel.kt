@@ -12,8 +12,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
-// DEFINICIÓN DE TUS CLASES DE UI (Las mismas de tu proyecto base)
+// DEFINICIÓN DE CLASES DE UI
 data class MovimientoUI(
     val id: Int,
     val titulo: String,
@@ -31,7 +32,6 @@ class HomeViewModel : ViewModel() {
 
     private val auth = FirebaseAuth.getInstance()
 
-    // TUS VARIABLES REALES DEL PROYECTO
     private val _nombreUsuario = MutableStateFlow("Cargando...")
     val nombreUsuario: StateFlow<String> = _nombreUsuario
 
@@ -44,7 +44,6 @@ class HomeViewModel : ViewModel() {
     private val _gastosPorCategoria = MutableStateFlow(emptyList<GastoCategoria>())
     val gastosPorCategoria: StateFlow<List<GastoCategoria>> = _gastosPorCategoria
 
-    // TUS FUNCIONES REALES DEL PROYECTO
     fun cargarNombreUsuario(dao: UsuarioDao) {
         val user = auth.currentUser
         if (user != null) {
@@ -76,22 +75,67 @@ class HomeViewModel : ViewModel() {
                 val totalGastos = gastos.sumOf { it.importe }
                 val saldoCalculado = totalIngresos - totalGastos
 
-                val lista = mutableListOf<MovimientoUI>()
-                ingresos.forEach { lista.add(MovimientoUI(it.id_ingreso, it.categoria, it.importe, "Ingreso", it.fecha)) }
-                gastos.forEach { lista.add(MovimientoUI(it.id_gasto, it.categoria, it.importe, "Gasto", it.fecha)) }
-                lista.sortByDescending { it.fecha }
+                val calendar = Calendar.getInstance()
+                val mesActual = calendar.get(Calendar.MONTH)
+                val anioActual = calendar.get(Calendar.YEAR)
 
-                // Agrupamos gastos reales de tu base de datos
-                val agrupados = gastos.groupBy { it.categoria }
+                val ingresosMes = ingresos.filter {
+                    val cal = Calendar.getInstance().apply { timeInMillis = it.fecha }
+                    cal.get(Calendar.MONTH) == mesActual && cal.get(Calendar.YEAR) == anioActual
+                }
+
+                val gastosMes = gastos.filter {
+                    val cal = Calendar.getInstance().apply { timeInMillis = it.fecha }
+                    cal.get(Calendar.MONTH) == mesActual && cal.get(Calendar.YEAR) == anioActual
+                }
+
+                val listaMes = mutableListOf<MovimientoUI>()
+                ingresosMes.forEach { listaMes.add(MovimientoUI(it.id_ingreso, it.categoria, it.importe, "Ingreso", it.fecha)) }
+                gastosMes.forEach { listaMes.add(MovimientoUI(it.id_gasto, it.categoria, it.importe, "Gasto", it.fecha)) }
+                listaMes.sortByDescending { it.fecha }
+
+                val agrupadosMes = gastosMes.groupBy { it.categoria }
                     .map { GastoCategoria(it.key, it.value.sumOf { g -> g.importe }.toFloat()) }
                     .sortedByDescending { it.total }
 
-                Triple(saldoCalculado, lista, agrupados)
+                Triple(saldoCalculado, listaMes, agrupadosMes)
 
-            }.collect { (saldo, lista, agrupados) ->
+            }.collect { (saldo, listaMes, agrupadosMes) ->
                 _saldoTotal.value = saldo
-                _ultimosMovimientos.value = lista
-                _gastosPorCategoria.value = agrupados
+                _ultimosMovimientos.value = listaMes
+                _gastosPorCategoria.value = agrupadosMes
+            }
+        }
+    }
+
+    // NUEVA FUNCIÓN: ACTUALIZAR MOVIMIENTO
+    fun actualizarMovimiento(dao: MovimientoDao, movimiento: MovimientoUI, nuevoTitulo: String, nuevoImporte: Double) {
+        val uid = auth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            try {
+                if (movimiento.tipo == "Ingreso") {
+                    val ingreso = Ingreso(
+                        id_ingreso = movimiento.id,
+                        id_usuario = uid,
+                        importe = nuevoImporte,
+                        categoria = nuevoTitulo,
+                        descripcion = "",
+                        fecha = movimiento.fecha
+                    )
+                    dao.actualizarIngreso(ingreso)
+                } else {
+                    val gasto = Gasto(
+                        id_gasto = movimiento.id,
+                        id_usuario = uid,
+                        importe = nuevoImporte,
+                        categoria = nuevoTitulo,
+                        tipo = "Fijo",
+                        descripcion = "",
+                        fecha = movimiento.fecha
+                    )
+                    dao.actualizarGasto(gasto)
+                }
+            } catch (_: Exception) {
             }
         }
     }
@@ -105,7 +149,7 @@ class HomeViewModel : ViewModel() {
                         id_ingreso = movimiento.id,
                         id_usuario = uid,
                         importe = movimiento.importe,
-                        categoria = movimiento.titulo, // Usando 'titulo' como categoría
+                        categoria = movimiento.titulo,
                         descripcion = "",
                         fecha = movimiento.fecha
                     )
@@ -115,7 +159,7 @@ class HomeViewModel : ViewModel() {
                         id_gasto = movimiento.id,
                         id_usuario = uid,
                         importe = movimiento.importe,
-                        categoria = movimiento.titulo, // Usando 'titulo' como categoría
+                        categoria = movimiento.titulo,
                         tipo = "Fijo",
                         descripcion = "",
                         fecha = movimiento.fecha

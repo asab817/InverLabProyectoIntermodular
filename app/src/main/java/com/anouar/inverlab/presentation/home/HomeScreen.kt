@@ -8,16 +8,20 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +34,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anouar.inverlab.data.local.InverLabDatabase
@@ -37,7 +42,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// Gradientes estéticos que se mantienen Premium en ambos temas
 val CardGradientStart = Color(0xFF143B7A)
 val CardGradientEnd = Color(0xFF2665C4)
 val GoldGradientStart = Color(0xFFE5C058)
@@ -59,13 +63,15 @@ fun HomeScreen(
     val usuarioDao = remember { db.usuarioDao() }
     val movimientoDao = remember { db.movimientoDao() }
 
+    var movimientoAEditar by remember { mutableStateOf<MovimientoUI?>(null) }
+
     LaunchedEffect(Unit) {
         viewModel.cargarNombreUsuario(usuarioDao)
         viewModel.cargarDatosFinancieros(movimientoDao)
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background, // ¡Fondo dinámico adaptado al modo oscuro!
+        containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { onNavigateToAdd() },
@@ -87,18 +93,12 @@ fun HomeScreen(
             item {
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // CABECERA LIMPIA (SIN ICONO DE NOTIFICACIONES)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Start,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "InverLab",
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.ExtraBold
-                    )
+                    Text("InverLab", color = MaterialTheme.colorScheme.primary, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 }
 
                 Column(modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 24.dp)) {
@@ -107,17 +107,22 @@ fun HomeScreen(
                 }
 
                 TarjetaCreditoPremium(saldo = saldoTotal)
-                Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // AQUÍ INTEGRAMOS LA ALERTA DE SALUD FINANCIERA
+                AlertaSaludFinanciera(movimientos = ultimosMovimientos)
+
+                Spacer(modifier = Modifier.height(8.dp))
             }
 
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(24.dp)),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface) // ¡AQUÍ ESTÁ EL ARREGLO PARA LA TARJETA DEL GRÁFICO!
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(modifier = Modifier.padding(20.dp)) {
-                        Text("Balance (Ingresos vs Gastos)", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        Text("Balance de este mes", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                         Spacer(modifier = Modifier.height(16.dp))
                         GraficoBalancePremium(movimientos = ultimosMovimientos)
                     }
@@ -126,19 +131,13 @@ fun HomeScreen(
             }
 
             item {
-                Text(
-                    text = "Últimos Movimientos",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
+                Text("Movimientos de este mes", fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), color = MaterialTheme.colorScheme.onBackground)
             }
 
             if (ultimosMovimientos.isEmpty()) {
                 item {
                     Box(modifier = Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                        Text("No hay movimientos.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
+                        Text("No hay movimientos este mes.", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
                     }
                 }
             } else {
@@ -163,27 +162,127 @@ fun HomeScreen(
                             state = dismissState,
                             enableDismissFromStartToEnd = false,
                             backgroundContent = {
-                                // FONDO DE BORRADO LIMPIO (SIN ICONO DE BASURA)
                                 val color = if (dismissState.targetValue == SwipeToDismissBoxValue.EndToStart) Color(0xFFE53935) else Color.Transparent
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(vertical = 8.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(color)
+                                    modifier = Modifier.fillMaxSize().padding(vertical = 8.dp).clip(RoundedCornerShape(12.dp)).background(color)
                                 )
                             },
-                            content = { MovimientoItemPremium(movimiento = mov) }
+                            content = {
+                                MovimientoItemPremium(
+                                    movimiento = mov,
+                                    onClick = { movimientoAEditar = mov }
+                                )
+                            }
                         )
                     }
                 }
             }
             item { Spacer(modifier = Modifier.height(80.dp)) }
         }
+
+        movimientoAEditar?.let { mov ->
+            EditarMovimientoDialog(
+                movimiento = mov,
+                onDismiss = { movimientoAEditar = null },
+                onConfirm = { nuevoTitulo, nuevoImporte ->
+                    viewModel.actualizarMovimiento(movimientoDao, mov, nuevoTitulo, nuevoImporte)
+                    movimientoAEditar = null
+                }
+            )
+        }
     }
 }
 
-// --- COMPONENTES AUXILIARES ---
+// NUEVO COMPONENTE: ALERTA INTELIGENTE
+@Composable
+fun AlertaSaludFinanciera(movimientos: List<MovimientoUI>) {
+    val totalIngresos = movimientos.filter { it.tipo == "Ingreso" }.sumOf { it.importe }
+    val totalGastos = movimientos.filter { it.tipo == "Gasto" }.sumOf { it.importe }
+
+    if (totalIngresos > 0) {
+        val porcentajeGasto = (totalGastos / totalIngresos) * 100
+
+        if (porcentajeGasto >= 80.0) {
+            val esPeligro = porcentajeGasto >= 100.0
+
+            val colorFondo = if (esPeligro) Color(0xFFFFEBEE) else Color(0xFFFFF3E0)
+            val colorTexto = if (esPeligro) Color(0xFFC62828) else Color(0xFFEF6C00)
+            val icono = if (esPeligro) Icons.Default.Warning else Icons.Default.Info
+            val mensaje = if (esPeligro) {
+                "¡Alerta! Has gastado más de lo que has ingresado este mes."
+            } else {
+                "¡Cuidado! Tus gastos superan el 80% de tus ingresos este mes."
+            }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = colorFondo),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(icono, contentDescription = "Alerta", tint = colorTexto)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        text = mensaje,
+                        color = colorTexto,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 13.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EditarMovimientoDialog(
+    movimiento: MovimientoUI,
+    onDismiss: () -> Unit,
+    onConfirm: (String, Double) -> Unit
+) {
+    var titulo by remember { mutableStateOf(movimiento.titulo) }
+    var importeStr by remember { mutableStateOf(movimiento.importe.toString()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Editar Movimiento", fontWeight = FontWeight.Bold) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = titulo,
+                    onValueChange = { titulo = it },
+                    label = { Text("Concepto / Categoría") },
+                    singleLine = true
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = importeStr,
+                    onValueChange = { importeStr = it },
+                    label = { Text("Importe (€)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val importe = importeStr.replace(",", ".").toDoubleOrNull() ?: movimiento.importe
+                onConfirm(titulo, importe)
+            }) {
+                Text("Guardar Cambios")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancelar")
+            }
+        }
+    )
+}
 
 @Composable
 fun TarjetaCreditoPremium(saldo: Double) {
@@ -266,14 +365,18 @@ fun GraficoBalancePremium(movimientos: List<MovimientoUI>) {
 }
 
 @Composable
-fun MovimientoItemPremium(movimiento: MovimientoUI) {
+fun MovimientoItemPremium(movimiento: MovimientoUI, onClick: () -> Unit) {
     val esIngreso = movimiento.tipo == "Ingreso"
     val colorIcono = if (esIngreso) Color(0xFF4CAF50) else Color(0xFFE53935)
     val colorBgIcono = if (esIngreso) Color(0xFF4CAF50).copy(alpha = 0.15f) else Color(0xFFE53935).copy(alpha = 0.15f)
     val signo = if (esIngreso) "+" else "-"
 
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Color.Transparent),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(vertical = 8.dp)
+            .background(Color.Transparent),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

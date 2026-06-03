@@ -59,8 +59,8 @@ fun NavigationWrapper(
     simuladorViewModel: SimuladorViewModel,
     mercadoViewModel: MercadoViewModel,
     asesorViewModel: AsesorViewModel,
-    isDarkMode: Boolean, // ¡AQUÍ ESTÁ EL PARÁMETRO QUE FALTABA!
-    onToggleDarkMode: (Boolean) -> Unit // ¡Y AQUÍ EL OTRO!
+    isDarkMode: Boolean,
+    onToggleDarkMode: (Boolean) -> Unit
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -148,8 +148,8 @@ fun NavigationWrapper(
             composable("ajustes") {
                 AjustesScreen(
                     viewModel = homeViewModel,
-                    isDarkMode = isDarkMode, // Le pasamos el estado a la pantalla
-                    onToggleDarkMode = onToggleDarkMode, // Le pasamos la función para cambiarlo
+                    isDarkMode = isDarkMode,
+                    onToggleDarkMode = onToggleDarkMode,
                     onSignOut = {
                         navController.navigate("login") { popUpTo(0) }
                     }
@@ -157,7 +157,11 @@ fun NavigationWrapper(
             }
 
             composable("simulador") {
-                SimuladorScreen(viewModel = simuladorViewModel, onNavigateBack = { navController.popBackStack() })
+                // RESTAURADO EL PARÁMETRO onNavigateBack
+                SimuladorScreen(
+                    viewModel = simuladorViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
 
             composable("mercado") {
@@ -166,8 +170,7 @@ fun NavigationWrapper(
 
             composable("asesor") {
                 AsesorScreen(
-                    asesorViewModel = asesorViewModel,
-                    homeViewModel = homeViewModel
+                    viewModel = asesorViewModel
                 )
             }
         }
